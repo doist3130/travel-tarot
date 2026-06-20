@@ -9,9 +9,21 @@ import DestinationImage from '../components/DestinationImage';
 import Modal from '../components/Modal';
 
 const MAX_SELECT = 3;
+const TAG_WEIGHT = 3; // 선택한 목적과 태그가 맞을 때마다 가중치를 이만큼 더해줌
 
-function pickRandom(list) {
-  return list[Math.floor(Math.random() * list.length)];
+// 선택한 목적 카드의 태그와 겹치는 여행지가 더 자주(완전히는 아니고) 뽑히도록 가중치 랜덤 추출
+function weightedPick(list, matchTags) {
+  const weights = list.map((dest) => {
+    const matches = (dest.tags || []).filter((t) => matchTags.includes(t)).length;
+    return 1 + matches * TAG_WEIGHT;
+  });
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < list.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return list[i];
+  }
+  return list[list.length - 1];
 }
 
 export default function Destiny() {
@@ -34,8 +46,11 @@ export default function Destiny() {
   }
 
   function handleRecommend() {
-    const domestic = pickRandom(domesticDestinations);
-    const international = pickRandom(internationalDestinations);
+    const matchTags = selected
+      .map((id) => purposeCards.find((c) => c.id === id)?.tag)
+      .filter(Boolean);
+    const domestic = weightedPick(domesticDestinations, matchTags);
+    const international = weightedPick(internationalDestinations, matchTags);
     setResult({ domestic, international });
   }
 
